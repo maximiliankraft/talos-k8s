@@ -49,10 +49,7 @@ spec:
       author:
         name: Flux Image Automation
         email: fluxcdbot@users.noreply.github.com
-      messageTemplate: |
-        Update htldocs image
-
-        {{ .Changed.Summary }}
+      messageTemplate: "Update htldocs image"
     push:
       branch: main
   update:
