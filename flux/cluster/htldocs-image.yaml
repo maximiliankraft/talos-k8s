@@ -6,6 +6,8 @@ metadata:
 spec:
   image: ghcr.io/maximiliankraft/htldocs
   interval: 2m
+  secretRef:
+    name: flux-ghcr-auth
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy

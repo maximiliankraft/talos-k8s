@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: learn-values
-  namespace: flux-operator
+  namespace: default
 data:
   values.yaml: |
     image:

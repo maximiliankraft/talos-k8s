@@ -4,3 +4,14 @@ resources:
   - htldocs-image.yaml
   - learn-helmrelease.yaml
   - learn-values.yaml
+patches:
+  - target:
+      group: helm.toolkit.fluxcd.io
+      version: v2
+      kind: HelmRelease
+      name: learn
+      namespace: flux-operator
+    patch: |
+      - op: replace
+        path: /metadata/namespace
+        value: default

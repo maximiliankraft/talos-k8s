@@ -19,6 +19,7 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: learn-values
+      valuesKey: values.yaml
   values:
     image:
       digest: "" # {"$imagepolicy": "flux-operator:htldocs-latest:digest"}
