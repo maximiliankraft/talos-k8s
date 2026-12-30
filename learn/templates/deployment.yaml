@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: learn
+spec:
+  replicas: 1 
+  selector:
+    matchLabels:
+      app: learn
+  template:
+    metadata:
+      labels:
+        app: learn
+        app.kubernetes.io/instance: learn
+        app.kubernetes.io/name: learn
+    spec:
+      imagePullSecrets:
+      - name: ghcrlogin
+      containers:
+        - image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{- if .Values.image.digest }}@{{ .Values.image.digest }}{{- end }}"
+          name: learn
+          ports:
+            - containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

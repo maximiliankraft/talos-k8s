@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agroadvisor
+spec:
+  replicas: 1 
+  selector:
+    matchLabels:
+      app: agroadvisor
+  template:
+    metadata:
+      labels:
+        app: agroadvisor
+        app.kubernetes.io/instance: agroadvisor
+        app.kubernetes.io/name: agroadvisor
+    spec:
+      imagePullSecrets:
+      - name: ghcrlogin
+      containers:
+        - image: ghcr.io/maximiliankraft/agroadvisordashboard:latest
+          name: agroadvisor
+          env:
+            - name: GRAPHQL_ENDPOINT
+              value: {{ .Values.appConfig.graphqlEndpoint | quote }}
+            - name: COLLECTOR_ENDPOINT
+              value: {{ .Values.appConfig.collectorEndpoint | quote }}
+            - name: KEYCLOAK_URL
+              value: {{ .Values.appConfig.keycloakUrl | quote }}
+          ports:
+            - containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

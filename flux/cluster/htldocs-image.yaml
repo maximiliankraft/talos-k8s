@@ -1,0 +1,58 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: htldocs
+  namespace: flux-operator
+spec:
+  image: ghcr.io/maximiliankraft/htldocs
+  interval: 2m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: htldocs-latest
+  namespace: flux-operator
+  labels:
+    app: htldocs
+spec:
+  imageRepositoryRef:
+    name: htldocs
+  filterTags:
+    pattern: '^latest$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+  interval: 2m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: htldocs
+  namespace: flux-operator
+spec:
+  interval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: cluster-sync
+    namespace: flux-operator
+  policySelector:
+    matchLabels:
+      app: htldocs
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: Flux Image Automation
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |
+        Update htldocs image
+
+        {{ .Changed.Summary }}
+    push:
+      branch: main
+  update:
+    path: ./flux/cluster
+    strategy: Setters

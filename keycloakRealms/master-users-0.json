@@ -1,0 +1,26 @@
+{
+  "realm" : "master",
+  "users" : [ {
+    "id" : "a6cded01-1ee8-4681-b196-dbd03bb8afe9",
+    "username" : "admin",
+    "emailVerified" : false,
+    "attributes" : {
+      "is_temporary_admin" : [ "true" ]
+    },
+    "enabled" : true,
+    "createdTimestamp" : 1775802201613,
+    "totp" : false,
+    "credentials" : [ {
+      "id" : "64b7d467-f594-4b14-9fa7-e65e360c0b5f",
+      "type" : "password",
+      "createdDate" : 1775802201775,
+      "secretData" : "{\"value\":\"zOqWcki1JCD4KfHDidgum8IGGcQWJIrewx1FhGrsxZo=\",\"salt\":\"YN2lSOkVlbN3ZCLc4AunIQ==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-master", "admin" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  } ]
+}

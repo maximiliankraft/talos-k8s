@@ -1,0 +1,9 @@
+kind: Secret
+type: kubernetes.io/dockerconfigjson
+apiVersion: v1
+metadata:
+  name: ghcrlogin
+  labels:
+    app: collect
+data:
+  .dockerconfigjson: eyJhdXRocyI6eyJnaGNyLmlvIjp7ImF1dGgiOiJiV0Y0YVcxcGJHbGhibXR5WVdaME9tZG9jRjkzUmpaUVJraERRbWh1TVRjemRVcE9hV2Q2YUhaM01tNTFXa0Z2TWpNelRVMVJUbFE9In19fQ==

@@ -1,0 +1,15 @@
+# Default environment values
+# These values are available in helmfile.yaml as {{ .Values }}
+# Example:
+# replicaCount: 1
+# image:
+#   repository: nginx
+#   tag: latest
+ingressRoute:
+  dashboard:
+    enabled: true
+    entryPoints:
+      - web, websecure
+    matchRule: Host(`dashboard.home.arpa`)
+    tls:
+      secretName: home-arpa-tls

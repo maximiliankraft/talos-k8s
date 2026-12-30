@@ -1,0 +1,24 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: learn
+  namespace: default
+spec:
+  interval: 5m
+  releaseName: learn
+  targetNamespace: default
+  chart:
+    spec:
+      chart: ./learn
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: cluster-sync
+        namespace: flux-operator
+      interval: 5m
+  valuesFrom:
+    - kind: ConfigMap
+      name: learn-values
+  values:
+    image:
+      digest: "" # {"$imagepolicy": "flux-operator:htldocs-latest:digest"}

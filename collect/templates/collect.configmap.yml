@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: collect-config
+data:
+  QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://localhost:5432/iotdata
+  QUARKUS_DATASOURCE_USERNAME: postgres
+  QUARKUS_OIDC_CLIENT_ID: l3server
+  QUARKUS_OIDC_AUTH_SERVER_URL: {{ .Values.oidcAuthServerUrl | quote }}
+  QUARKUS_OIDC_TLS_TLS_CONFIGURATION_NAME: home-arpa
+  QUARKUS_CONFIG_LOCATIONS: file:/etc/collect-quarkus-tls/application.properties
+  QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING: "true"
+  QUARKUS_HTTP_PROXY_ALLOW_X_FORWARDED: "true"
+  MAIL_USERNAME: logsender@kraftsoftware.at
+  MAIL_SMTP_HOST: mail.kraftsoftware.at
+  MAIL_SMTP_PORT: "587"
+  MAIL_FROM: logsender@kraftsoftware.at
+  MAIL_START_TLS: REQUIRED
+  CONTACT_MAIL_TO: office@kraftsoftware.at
+  TURNSTILE_HOSTNAMES: "agroadvisor.{{ .Values.domain }}"
+  CORS_ORIGINS: "http://{{ .Values.serverDomain }},http://agroadvisor.{{ .Values.serverDomain }},https://{{ .Values.serverDomain }},https://agroadvisor.{{ .Values.serverDomain }},http://localhost:5173,http://localhost:4173"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: collect-quarkus-tls-config
+data:
+  application.properties: |
+    quarkus.tls."home-arpa".trust-store.pem.certs=/etc/home-arpa-tls/ca.crt
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: collect-postgres-config
+data:
+    POSTGRES_DB: iotdata
+    POSTGRES_USER: postgres

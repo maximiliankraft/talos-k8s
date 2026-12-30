@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: learn-values
+  namespace: flux-operator
+data:
+  values.yaml: |
+    image:
+      repository: ghcr.io/maximiliankraft/htldocs
+      tag: latest
+    imagePullSecrets:
+      - name: ghcrlogin

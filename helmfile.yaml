@@ -1,0 +1,164 @@
+# Helmfile configuration
+# Documentation: https://helmfile.readthedocs.io/
+
+# Common Helm defaults applied to all releases
+helmDefaults:
+  createNamespace: true
+  wait: true
+  timeout: 300
+
+# Helm chart repositories
+repositories:
+   - name: hashicorp
+     url: https://helm.releases.hashicorp.com
+   - name: traefik
+     url: https://traefik.github.io/charts
+   - name: metallb
+     url: https://metallb.github.io/metallb
+   - name: headlamp
+     url: https://kubernetes-sigs.github.io/headlamp/
+   - name: sogo
+     url: https://helm.snry.xyz/docker-sogo/
+   - name: oauth2-proxy
+     url: https://oauth2-proxy.github.io/manifests
+ # Helm releases
+releases:
+   - name: my-traefik
+     # namespace: my-app
+     chart: traefik/traefik
+     version: ~43.3.0
+     values:
+       - ./environments/traefik.values.yaml
+   - name: metallb
+     namespace: metallb-system
+     chart: metallb/metallb
+     createNamespace: true
+     wait: true
+     timeout: 300
+   - name: my-keycloak
+     chart: oci://registry-1.docker.io/cloudpirates/keycloak
+     version: 0.24.2
+     values:
+       - ./environments/keycloak.values.yml
+     hooks:
+       - events: ["presync"]
+         command: kubectl
+         args: ["apply", "-f", "keycloak-realm-secret.yml"]
+   - name: my-headlamp
+     chart: headlamp/headlamp
+     namespace: kube-system
+     values:
+       - ingress:
+            annotations:
+                  traefik.ingress.kubernetes.io/router.entrypoints: websecure, web
+            tls: 
+            - secretName: home-arpa-tls
+              hosts:
+              - headlamp.home.arpa
+            enabled: true
+            ingressClassName: my-traefik
+            hosts:
+              - host: headlamp.home.arpa
+                paths:
+                  - path: /
+                    type: Prefix
+   - name: consul
+     chart: hashicorp/consul
+     namespace: consul
+     createNamespace: true
+     # https://www.youtube.com/watch?v=s3I1kKKfjtQ
+     set:
+       - name: global.name
+         value: consul
+       - name: global.acls.manageSystemACLs
+         value: "true"
+       - name: ui.ingress.enabled
+         value: "true"
+       - name: syncCatalog.enabled
+         value: "true"
+       - name: ui.ingress.ingressClassName
+         value: my-traefik
+       - name: ui.ingress.hosts[0].host
+         value: consul.home.arpa
+       - name: ui.ingress.hosts[0].paths[0]
+         value: /
+   - name: collect
+     chart: ./collect
+   - name: agroadvisor
+     chart: ./agroadvisor
+   - name: certmanager
+     namespace: cert-manager
+     createNamespace: true
+     version: v1.22.0
+     chart: oci://quay.io/jetstack/charts/cert-manager
+     set:
+       - name: crds.enabled
+         value: "true"
+     hooks:
+       - events: ["postsync"]
+         command: kubectl
+         args: ["apply", "-f", "cert-manager-issuer.yml"]
+       - events: ["postsync"]
+         command: kubectl
+         args:
+           - wait
+           - --for=condition=Ready
+           - certificate/home-arpa-ca
+           - --namespace=cert-manager
+           - --timeout=300s
+   - name: sogo-postgresql
+     chart: oci://registry-1.docker.io/bitnamicharts/postgresql
+     version: 18.12.34
+     namespace: sogo
+     createNamespace: true
+     values:
+       - ./environments/sogo-postgresql.values.yaml.gotmpl
+   - name: sogo
+     chart: sogo/sogo
+     version: 0.4.0
+     createNamespace: true
+     namespace: sogo
+     needs:
+       - sogo/sogo-postgresql
+       - cert-manager/certmanager
+       - sogo/sogo-oauth2-proxy
+     values:
+       - ./environments/sogo.values.yaml.gotmpl
+
+   - name: sogo-oauth2-proxy
+     namespace: sogo
+     chart: oauth2-proxy/oauth2-proxy
+     version: 10.7.4
+     needs:
+       - sogo/sogo-postgresql
+       - cert-manager/certmanager
+     hooks:
+       - events: ["presync"]
+         command: bash
+         args:
+           - -euc
+           - |
+             ca_cert="$(kubectl get secret home-arpa-ca --namespace=cert-manager -o jsonpath='{.data.tls\.crt}' | base64 --decode)"
+             test -n "$ca_cert"
+             kubectl create configmap home-arpa-ca --namespace=sogo --from-literal="ca.crt=$ca_cert" --dry-run=client -o yaml | kubectl apply -f -
+             kubectl apply -f sogo-https-redirect.yaml -f sogo-network-policy.yaml
+     values:
+       - ./environments/sogo-oauth2-proxy.values.yaml.gotmpl
+   - name: flux-operator
+     namespace: flux-operator
+     createNamespace: true
+     chart: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
+     version: 0.65.0
+     values:
+       - ./environments/flux-operator.values.yaml
+     hooks:
+       - events: ["postsync"]
+         command: bash
+         args:
+           - -euc
+           - |
+             token="$(kubectl get secret ghtoken --namespace=default -o jsonpath='{.data.ghtoken}' | base64 --decode)"
+             test -n "$token"
+             kubectl create secret generic flux-git-auth --namespace=flux-operator --from-literal=username=maximiliankraft --from-literal=password="$token" --dry-run=client -o yaml | kubectl apply -f -
+             kubectl create secret docker-registry flux-ghcr-auth --namespace=flux-operator --docker-server=ghcr.io --docker-username=maximiliankraft --docker-password="$token" --dry-run=client -o yaml | kubectl apply -f -
+             kubectl apply -f flux/flux-instance.yaml

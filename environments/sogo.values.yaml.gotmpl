@@ -1,0 +1,21 @@
+ingress:
+  enabled: false
+
+sogo:
+  host: sogo.home.arpa
+  configs:
+    SOGoTrustProxyAuthentication: true
+    SOGoUserSources:
+      - type: sql
+        id: local-directory
+        viewURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_user_source"
+        canAuthenticate: true
+        isAddressBook: true
+        displayName: "Local Users"
+  secrets:
+    SOGoProfileURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_user_profile"
+    OCSFolderInfoURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_folder_info"
+    OCSSessionsFolderURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_sessions_folder"
+    OCSCacheFolderURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_cache"
+    OCSStoreURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_store"
+    OCSAclURL: "postgresql://sogo:sogo@sogo-postgresql:5432/sogo/sogo_acl"
