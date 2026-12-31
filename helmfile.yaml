@@ -166,6 +166,71 @@ releases:
              kubectl apply -f sogo-https-redirect.yaml -f sogo-network-policy.yaml
      values:
        - ./environments/sogo-oauth2-proxy.values.yaml.gotmpl
-
-     
+   - name: immich
+     namespace: immich
+     createNamespace: true
+     chart: oci://ghcr.io/immich-app/immich-charts/immich
+     hooks:
+       - events: ["presync"]
+         command: bash
+         args:
+           - -euc
+           - |
+             kubectl apply -f environments/immich.pvc.yaml
+             if ! kubectl get secret immich-postgres -n immich >/dev/null 2>&1; then
+               password="$(openssl rand -hex 32)"
+               kubectl create secret generic immich-postgres --namespace=immich --from-literal=password="$password" --dry-run=client -o yaml | kubectl apply -f -
+             fi
+             kubectl apply -f environments/immich.postgres.yaml
+             kubectl rollout status statefulset/immich-postgres --namespace=immich --timeout=300s
+     values:
+       - machine-learning:
+           enabled: false
+         valkey:
+           enabled: true
+         immich:
+           persistence:
+             library:
+               existingClaim: immich-pvc
+         server:
+           ingress:
+             main:
+               enabled: true
+               className: my-traefik
+               annotations:
+                 # The public edge terminates HTTPS and tunnels HTTP to Traefik on port 80.
+                 traefik.ingress.kubernetes.io/router.entrypoints: web
+               hosts:
+                 - host: immich.home.kraftsoftware.at
+                   paths:
+                     - path: /
+                       pathType: Prefix
+                       service:
+                         identifier: main
+                         port: http
+           controllers:
+             main:
+               containers:
+                 main:
+                   env:
+                     DB_HOSTNAME: immich-postgres
+                     DB_PORT: "5432"
+                     DB_DATABASE_NAME: immich
+                     DB_USERNAME: immich
+                     IMMICH_HOST: 0.0.0.0
+                     DB_PASSWORD:
+                       valueFrom:
+                         secretKeyRef:
+                           name: immich-postgres
+                           key: password
+                   securityContext:
+                     allowPrivilegeEscalation: false
+                     capabilities:
+                       drop:
+                         - ALL
+                     runAsNonRoot: true
+                     runAsUser: 1000
+                     runAsGroup: 1000
+                     seccompProfile:
+                       type: RuntimeDefault
      
