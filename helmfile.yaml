@@ -69,7 +69,7 @@ releases:
        - ingress:
             annotations:
                   traefik.ingress.kubernetes.io/router.entrypoints: websecure, web
-            tls: 
+            tls:
             - secretName: home-arpa-tls
               hosts:
               - headlamp.home.kraftsoftware.at
@@ -80,11 +80,11 @@ releases:
                 paths:
                   - path: /
                     type: Prefix
+     installed: false
    - name: consul
      chart: hashicorp/consul
      namespace: consul
      createNamespace: true
-     # https://www.youtube.com/watch?v=s3I1kKKfjtQ
      set:
        - name: global.name
          value: consul
@@ -100,6 +100,7 @@ releases:
          value: consul.home.kraftsoftware.at
        - name: ui.ingress.hosts[0].paths[0]
          value: /
+     installed: false
    - name: collect
      chart: ./collect
      needs:
