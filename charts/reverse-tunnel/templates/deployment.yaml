@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: reverse-tunnel
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reverse-tunnel
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: reverse-tunnel
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: forwarder
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - >-
+              exec ssh -N -T -i /root/.ssh/id_ed25519
+              -o IdentitiesOnly=yes
+              -o BatchMode=yes
+              -o StrictHostKeyChecking=yes
+              -o UserKnownHostsFile=/root/.ssh/known_hosts
+              -o ExitOnForwardFailure=yes
+              -o ServerAliveInterval=30
+              -o ServerAliveCountMax=3
+              -R {{ .Values.ssh.bindAddress }}:{{ .Values.ssh.bindPort }}:{{ .Values.ssh.upstreamHost }}:{{ .Values.ssh.upstreamPort }}
+              -p {{ .Values.ssh.port }} {{ .Values.ssh.user }}@{{ .Values.ssh.host }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: false
+            runAsUser: 0
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: ssh-credentials
+              mountPath: /root/.ssh/id_ed25519
+              subPath: id_ed25519
+              readOnly: true
+            - name: ssh-credentials
+              mountPath: /root/.ssh/known_hosts
+              subPath: known_hosts
+              readOnly: true
+      volumes:
+        - name: ssh-credentials
+          secret:
+            secretName: {{ .Values.ssh.secretName }}
+            defaultMode: 0400
+            items:
+              - key: id_ed25519
+                path: id_ed25519
+              - key: known_hosts
+                path: known_hosts

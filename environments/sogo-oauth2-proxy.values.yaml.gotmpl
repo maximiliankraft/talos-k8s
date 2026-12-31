@@ -1,0 +1,67 @@
+config:
+  clientID: sogo
+  clientSecret: "etgb6F0ZPW5WRic5n6wiWefq7o7lYFpdSdmR268uj6CDhriRcXWrOyFCXETNbcSrHhWSrbyeQcJpj5OMeHNiul"
+  emailDomains:
+    - "*"
+
+alphaConfig:
+  enabled: true
+  configData:
+    providers:
+      - id: keycloak
+        provider: keycloak-oidc
+        name: Keycloak
+        clientID: sogo
+        clientSecret: "${OAUTH2_PROXY_CLIENT_SECRET}"
+        scope: "openid profile email"
+        oidcConfig:
+          issuerURL: https://keycloak.home.kraftsoftware.at/realms/agroadvisor
+          emailClaim: email
+          userIDClaim: email
+        caFiles:
+          - /etc/oauth2-proxy/ca/home-arpa-ca.crt
+        useSystemTrustStore: true
+    injectRequestHeaders:
+      - name: X-WebObjects-Remote-User
+        values:
+          - claimSource:
+              claim: email
+    upstreamConfig:
+      upstreams:
+        - id: sogo
+          path: /
+          uri: http://sogo.sogo.svc.cluster.local:8080
+
+extraArgs:
+  redirect-url: https://sogo.home.kraftsoftware.at/oauth2/callback
+  reverse-proxy: "true"
+  skip-provider-button: "true"
+
+extraVolumes:
+  - name: home-arpa-ca
+    configMap:
+      name: home-arpa-ca
+      items:
+        - key: ca.crt
+          path: home-arpa-ca.crt
+
+extraVolumeMounts:
+  - name: home-arpa-ca
+    mountPath: /etc/oauth2-proxy/ca
+    readOnly: true
+
+ingress:
+  enabled: true
+  className: my-traefik
+  path: /
+  pathType: Prefix
+  annotations:
+    cert-manager.io/cluster-issuer: home-arpa-ca-issuer
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure, web
+    traefik.ingress.kubernetes.io/router.middlewares: sogo-sogo-https-redirect@kubernetescrd,sogo-sogo-root-redirect@kubernetescrd
+  hosts:
+    - sogo.home.kraftsoftware.at
+  tls:
+    - secretName: home-arpa-tls
+      hosts:
+        - sogo.home.kraftsoftware.at

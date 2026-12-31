@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collect
+spec:
+  replicas: 1 
+  selector:
+    matchLabels:
+      app: collect
+  template:
+    metadata:
+      labels:
+        app: collect
+        {{- include "collect.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/collect.configmap.yml") . | sha256sum }}
+    spec:
+      
+      imagePullSecrets:
+      - name: ghcrlogin
+      containers:
+        - image: ghcr.io/maximiliankraft/l3server:latest
+          name: collect
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          envFrom:
+          - configMapRef:
+              name: collect-config
+          - secretRef:
+              name: collect-env
+          volumeMounts:
+            - name: home-arpa-tls
+              mountPath: /etc/home-arpa-tls
+              readOnly: true
+            - name: collect-quarkus-tls-config
+              mountPath: /etc/collect-quarkus-tls
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+        - image: docker.io/postgres:latest
+          name: collect-postgres
+          envFrom:
+          - configMapRef:
+              name: collect-postgres-config
+          - secretRef:
+              name: collect-postgres-env
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: home-arpa-tls
+          secret:
+            secretName: home-arpa-tls
+        - name: collect-quarkus-tls-config
+          configMap:
+            name: collect-quarkus-tls-config

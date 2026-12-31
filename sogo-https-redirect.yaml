@@ -1,0 +1,20 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sogo-https-redirect
+  namespace: sogo
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sogo-root-redirect
+  namespace: sogo
+spec:
+  redirectRegex:
+    regex: 'https?://sogo\.home\.arpa/?$'
+    replacement: https://sogo.home.kraftsoftware.at/SOGo/
+    permanent: true

@@ -1,0 +1,22 @@
+image:
+  repository: ghcr.io/maximiliankraft/forwarder
+  tag: latest
+  pullPolicy: Always
+imagePullSecrets:
+  - name: ghcrlogin
+ssh:
+  host: kraftsoftware.at
+  user: root
+  port: 22
+  secretName: ranzigerserver-reverse-tunnel
+  bindAddress: 172.18.0.1
+  bindPort: 8888
+  upstreamHost: my-traefik.default.svc.cluster.local
+  upstreamPort: 80
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
